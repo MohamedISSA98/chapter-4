@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mlflow-deployment
+  namespace: mlflow
+  labels:
+    app: mlflow
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mlflow
+  template:
+    metadata:
+      labels:
+        app: mlflow
+    spec:
+      containers:
+        - name: mlflow
+          image: medissa44/mlflow:v2
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: AWS_ACCESS_KEY_ID
+              value: minio
+            - name: AWS_SECRET_ACCESS_KEY
+              value: minio123
+            - name: AWS_ENDPOINT_URL
+              value: http://minio-service.kubeflow.svc.cluster.local:9000
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mlflow-postgres
+                  key: password
+          command: ["/bin/bash", "-c"]
+          args:
+            - >-
+              mlflow server --host 0.0.0.0 --port 5000
+              --default-artifact-root s3://mlflow-artifacts
+              --backend-store-uri postgresql+psycopg2://postgres:$(POSTGRES_PASSWORD)@postgres-release-postgresql.postgres.svc.cluster.local:5432/postgres
+          ports:
+            - containerPort: 5000

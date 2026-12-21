@@ -1,2 +1,7 @@
 myvenv
 myvenv2
+.venv
+
+mlruns
+mlartifacts
+mlflow/column_list.pkl
